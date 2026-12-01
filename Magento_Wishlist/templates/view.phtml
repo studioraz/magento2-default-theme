@@ -25,6 +25,9 @@ $wishlistHelper = $this->helper(WishlistHelper::class);
         <?= $block->getChildHtml('top') ?>
         <?php $block->getChildBlock('items')->setItems($block->getWishlistItems()); ?>
         <?= $block->getChildHtml('items') ?>
+        <div class="toolbar wishlist-toolbar my-4">
+            <?= $block->getChildHtml('wishlist_item_pager') ?>
+        </div>
         <?php if ($block->hasWishlistItems()): ?>
         <?php endif ?>
         <?= $block->getChildHtml('bottom') ?>
