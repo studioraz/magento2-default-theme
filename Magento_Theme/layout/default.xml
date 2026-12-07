@@ -86,6 +86,7 @@
                     <container name="cart-drawer.totals.grand.before"/>
                     <container name="cart-drawer.totals.after"/>
                     <container name="cart-drawer.bottom"/>
+                    <container name="cart-drawer.shortcut-buttons"/>
                 </block>
 
                 <block name="topmenu_generic"
@@ -186,7 +187,9 @@
 
         </referenceContainer>
 
-        <block name="head.additional" as="head.additional" template="Magento_Theme::html/container.phtml"/>
+        <block name="head.additional" as="head.additional" template="Magento_Theme::html/container.phtml">
+            <block name="view-transition.in-app-browser" template="Magento_Theme::page/js/view-transition-in-app-browser.phtml"/>
+        </block>
 
         <referenceBlock name="script-alpine-js">
             <block name="alpine-plugin-ajax-cart" template="Magento_Theme::page/js/plugins/ajax-cart.phtml">
