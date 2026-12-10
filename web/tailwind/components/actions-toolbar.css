@@ -20,7 +20,7 @@
 
         /* @deprecated */
         & a.back {
-            @apply underline;
+            text-decoration-line: underline;
         }
     }
 }

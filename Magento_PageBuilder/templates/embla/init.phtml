@@ -1,0 +1,746 @@
+<?php
+/**
+ * Copyright © 2026 Studio Raz. All rights reserved.
+ * See LICENSE for license details.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Hyva\Theme\Model\ViewModelRegistry $viewModels */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$storeConfig = $viewModels->require(\Hyva\Theme\ViewModel\StoreConfig::class);
+$emblaBundleUrl = $block->getViewFileUrl('embla/embla-bundle.min.js');
+
+$navBlock = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Magento_PageBuilder::carousel-nav.phtml')
+        ->setData('view_models', $viewModels);
+$navHtml = $navBlock->toHtml();
+
+$globalConfig = [
+        'products' => json_decode($storeConfig->getStoreConfig('sr_hyva_base/product_sliders/slider_config') ?: '{}', true),
+        'pb' => json_decode($storeConfig->getStoreConfig('sr_hyva_base/page_builder_sliders/slider_config') ?: '{}', true)
+];
+?>
+<script>
+    'use strict';
+    (() => {
+        const FORCE_LOAD     = (window.self !== window.top);
+        const GLOBAL_CONFIG  = <?= /* @noEscape */ json_encode($globalConfig) ?>;
+        const EMBLA_URL      = '<?= $escaper->escapeUrl($emblaBundleUrl) ?>';
+        const NAV_HTML       = '<?= $escaper->escapeJs($navHtml) ?>';
+
+        let scriptLoaded  = typeof window.EmblaCarousel !== 'undefined';
+        let scriptLoading = false;
+        const loadCallbacks = [];
+        const initQueue   = new Set();
+
+        const deepMerge = (...objects) => {
+            const merged = {};
+            for (const obj of objects) {
+                for (const key in obj) {
+                    if (obj.hasOwnProperty(key)) {
+                        if (typeof obj[key] === 'object' && obj[key] !== null && !(obj[key] instanceof HTMLElement) && !Array.isArray(obj[key])) {
+                            merged[key] = deepMerge(merged[key] || {}, obj[key]);
+                        } else {
+                            merged[key] = obj[key];
+                        }
+                    }
+                }
+            }
+            return merged;
+        };
+
+        window.loadEmblaScript = (callback) => {
+            if (typeof window.EmblaCarousel !== 'undefined') {
+                if (callback) callback();
+                return;
+            }
+            if (callback) loadCallbacks.push(callback);
+            if (scriptLoading) return;
+            scriptLoading = true;
+
+            const existingScript = document.querySelector(`script[src="${EMBLA_URL}"]`);
+            if (existingScript) {
+                const interval = setInterval(() => {
+                    if (typeof window.EmblaCarousel !== 'undefined') {
+                        clearInterval(interval);
+                        scriptLoaded = true;
+                        scriptLoading = false;
+                        loadCallbacks.forEach(cb => cb());
+                        loadCallbacks.length = 0;
+                }
+                }, 30);
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = EMBLA_URL;
+            script.async = true;
+            script.onload = () => {
+                scriptLoaded = true;
+                scriptLoading = false;
+                loadCallbacks.forEach(cb => cb());
+                loadCallbacks.length = 0;
+            };
+            document.head.appendChild(script);
+        };
+
+        const loadLibrary = () => {
+            window.loadEmblaScript(() => {
+                runQueue();
+                });
+            };
+
+        window.initEmblaCarousel = function (customOptions = {}, customPlugins = {}) {
+            return {
+                emblaApi: null,
+                viewportEl: null,
+                canScrollPrev: false,
+                canScrollNext: false,
+                selectedIndex: 0,
+                scrollSnaps: [],
+
+                init() {
+                    const viewport = this.$refs.viewport || this.$el.querySelector('[data-embla-viewport]') || this.$el;
+                    if (!viewport) return;
+                    this.viewportEl = viewport;
+
+                    window.loadEmblaScript(() => {
+                        this.mountEmbla(viewport);
+                    });
+                },
+
+                destroy() {
+                    if (this.emblaApi) {
+                        this.emblaApi.destroy();
+                        this.emblaApi = null;
+                    }
+                    if (this.viewportEl && this.viewportEl.__embla) {
+                        this.viewportEl.__embla = null;
+                    }
+                },
+
+                mountEmbla(viewport) {
+                    if (this.emblaApi) return;
+                    if (viewport.__embla) {
+                        viewport.__embla.destroy();
+                        viewport.__embla = null;
+                    }
+
+                    viewport.querySelectorAll('img, a').forEach(el => {
+                        el.setAttribute('draggable', 'false');
+                    });
+
+                    const isRtl = (document.documentElement.dir || document.body.dir || 'ltr').toLowerCase() === 'rtl';
+                    const plugins = [];
+
+                    const autoplayOption = customPlugins.Autoplay || customOptions.autoplay;
+                    if (autoplayOption && window.EmblaCarouselPlugins?.Autoplay) {
+                        const autoplayConfig = typeof autoplayOption === 'object'
+                            ? autoplayOption
+                            : { delay: Number(customOptions.autoplaySpeed) || 4000, stopOnInteraction: false, stopOnMouseEnter: true };
+                        plugins.push(window.EmblaCarouselPlugins.Autoplay(autoplayConfig));
+                    }
+
+                    const autoScrollOption = customPlugins.AutoScroll || customOptions.autoScroll;
+                    if (autoScrollOption && window.EmblaCarouselPlugins?.AutoScroll) {
+                        const autoScrollConfig = typeof autoScrollOption === 'object'
+                            ? autoScrollOption
+                            : { speed: 1, stopOnInteraction: false, stopOnMouseEnter: true };
+                        plugins.push(window.EmblaCarouselPlugins.AutoScroll(autoScrollConfig));
+                    }
+
+                    const defaultOptions = {
+                        direction: isRtl ? 'rtl' : 'ltr',
+                        align: customOptions.align || 'start',
+                        loop: Boolean(customOptions.loop),
+                        containScroll: customOptions.containScroll ?? 'trimSnaps',
+                        dragFree: Boolean(customOptions.dragFree || autoScrollOption),
+                        slidesToScroll: customOptions.slidesToScroll || 1,
+                        dragThreshold: 10,
+                        duration: 25
+        };
+
+                    const mergedOptions = Object.assign({}, defaultOptions, customOptions.options || customOptions);
+                    mergedOptions.direction = isRtl ? 'rtl' : 'ltr';
+
+                    this.emblaApi = window.EmblaCarousel(viewport, mergedOptions, plugins);
+                    viewport.__embla = this.emblaApi;
+
+                    this.onSelect();
+                    this.emblaApi.on('init', () => this.onSelect());
+                    this.emblaApi.on('select', () => this.onSelect());
+                    this.emblaApi.on('reInit', () => this.onSelect());
+                },
+
+                onSelect() {
+                    if (!this.emblaApi) return;
+                    this.canScrollPrev = this.emblaApi.canScrollPrev();
+                    this.canScrollNext = this.emblaApi.canScrollNext();
+                    this.selectedIndex = this.emblaApi.selectedScrollSnap();
+                    this.scrollSnaps = this.emblaApi.scrollSnapList();
+                },
+
+                scrollPrev() {
+                    if (this.emblaApi) this.emblaApi.scrollPrev();
+                },
+
+                scrollNext() {
+                    if (this.emblaApi) this.emblaApi.scrollNext();
+                },
+
+                scrollTo(index) {
+                    if (this.emblaApi) this.emblaApi.scrollTo(index);
+            }
+        };
+        };
+
+        /**
+         * Adapts legacy Swiper JSON configs from Magento Admin (sr_hyva_base slider_config)
+         * into Embla options + optional responsive CSS variables.
+         */
+        const adaptLegacyConfig = (rawConfig) => {
+            if (!rawConfig || typeof rawConfig !== 'object') return {};
+
+            const adapted = {};
+            if (rawConfig.loop !== undefined) adapted.loop = Boolean(rawConfig.loop);
+            if (rawConfig.dragFree !== undefined || rawConfig.freeMode !== undefined) {
+                adapted.dragFree = Boolean(rawConfig.dragFree ?? rawConfig.freeMode);
+            }
+            if (rawConfig.slidesPerGroup !== undefined || rawConfig.slidesToScroll !== undefined) {
+                adapted.slidesToScroll = rawConfig.slidesToScroll ?? rawConfig.slidesPerGroup;
+            }
+            if (rawConfig.centeredSlides !== undefined || rawConfig.align !== undefined) {
+                adapted.align = rawConfig.align ?? (rawConfig.centeredSlides ? 'center' : 'start');
+            }
+            if (rawConfig.autoplay !== undefined) {
+                if (typeof rawConfig.autoplay === 'object' && rawConfig.autoplay !== null) {
+                    adapted.autoplay = true;
+                    if (rawConfig.autoplay.delay) {
+                        adapted.autoplaySpeed = Number(rawConfig.autoplay.delay) || 4000;
+                    }
+                } else {
+                    adapted.autoplay = Boolean(rawConfig.autoplay);
+                }
+            }
+            if (rawConfig.autoplaySpeed !== undefined) {
+                adapted.autoplaySpeed = Number(rawConfig.autoplaySpeed) || 4000;
+            }
+            if (rawConfig.navigation !== undefined) {
+                adapted.showArrows = rawConfig.navigation !== false;
+            }
+            if (rawConfig.showArrows !== undefined) {
+                adapted.showArrows = Boolean(rawConfig.showArrows);
+            }
+            if (rawConfig.pagination !== undefined) {
+                adapted.showDots = rawConfig.pagination !== false;
+            }
+            if (rawConfig.showDots !== undefined) {
+                adapted.showDots = Boolean(rawConfig.showDots);
+            }
+            if (rawConfig.slidesPerView !== undefined) adapted.slidesPerView = rawConfig.slidesPerView;
+            if (rawConfig.spaceBetween !== undefined) adapted.spaceBetween = rawConfig.spaceBetween;
+            if (rawConfig.breakpoints && typeof rawConfig.breakpoints === 'object') {
+                adapted.breakpoints = rawConfig.breakpoints;
+            }
+            return adapted;
+        };
+
+        const applyLegacyResponsiveLayout = (viewport, config) => {
+            if (!viewport) return;
+            const hasCustomSizing = config.slidesPerView !== undefined || config.spaceBetween !== undefined || (config.breakpoints && Object.keys(config.breakpoints).length > 0);
+            if (!hasCustomSizing) return;
+
+            const uid = viewport.dataset.emblaId || ('embla-' + Math.random().toString(36).slice(2, 9));
+            viewport.dataset.emblaId = uid;
+
+            const buildRules = (cols, gap) => {
+                let rules = '';
+                if (cols === 'auto') {
+                    rules += `[data-embla-id="${uid}"] .embla__slide { flex: 0 0 auto; width: auto; }\n`;
+                } else if (typeof cols === 'number' && cols > 0) {
+                    const pct = (100 / cols).toFixed(4);
+                    rules += `[data-embla-id="${uid}"] .embla__slide { flex: 0 0 ${pct}%; width: ${pct}%; }\n`;
+                }
+                if (typeof gap === 'number') {
+                    rules += `[data-embla-id="${uid}"] .embla__container { gap: 0; margin-inline-start: -${gap}px; }\n`;
+                    rules += `[data-embla-id="${uid}"] .embla__slide { padding-inline-start: ${gap}px; }\n`;
+            }
+                return rules;
+            };
+
+            let css = buildRules(config.slidesPerView, config.spaceBetween);
+            if (config.breakpoints) {
+                Object.keys(config.breakpoints)
+                    .map(Number)
+                    .filter(bp => !Number.isNaN(bp))
+                    .sort((a, b) => a - b)
+                    .forEach(bp => {
+                        const bpCfg = config.breakpoints[bp] || config.breakpoints[String(bp)];
+                        if (!bpCfg) return;
+                        const bpRules = buildRules(bpCfg.slidesPerView, bpCfg.spaceBetween);
+                        if (bpRules) {
+                            css += `@media (min-width: ${bp}px) {\n${bpRules}}\n`;
+                }
+            });
+            }
+
+            if (css) {
+                let styleEl = document.getElementById('style-' + uid);
+                if (!styleEl) {
+                    styleEl = document.createElement('style');
+                    styleEl.id = 'style-' + uid;
+                    document.head.appendChild(styleEl);
+                }
+                styleEl.textContent = css;
+            }
+        };
+
+        const getBaseConfig = (slider) => {
+            const config = {};
+
+            if (slider.dataset.autoplay !== undefined) {
+                config.autoplay = slider.dataset.autoplay === 'true';
+            }
+            if (slider.dataset.autoplaySpeed !== undefined) {
+                config.autoplaySpeed = parseInt(slider.dataset.autoplaySpeed, 10) || 4000;
+            }
+            if (slider.dataset.infiniteLoop !== undefined) {
+                config.loop = slider.dataset.infiniteLoop === 'true';
+            }
+            if (slider.dataset.showArrows !== undefined) {
+                config.showArrows = slider.dataset.showArrows === 'true';
+            }
+            if (slider.dataset.showDots !== undefined) {
+                config.showDots = slider.dataset.showDots === 'true';
+            }
+
+            return config;
+        };
+
+        const setupEmblaControls = (emblaApi, rootElement, config) => {
+            if (!emblaApi || !rootElement) return;
+
+            const abortController = new AbortController();
+            const { signal } = abortController;
+            emblaApi.on('destroy', () => abortController.abort());
+
+            const prevBtns = rootElement.querySelectorAll('.embla__button--prev, [data-prev]');
+            const nextBtns = rootElement.querySelectorAll('.embla__button--next, [data-next]');
+            const paginationContainer = rootElement.querySelector('.embla__dots, [data-init-pager]');
+
+            const updateControls = () => {
+                const canPrev = emblaApi.canScrollPrev();
+                const canNext = emblaApi.canScrollNext();
+
+                prevBtns.forEach(btn => {
+                    btn.disabled = !canPrev;
+                    btn.classList.toggle('disabled', !canPrev);
+                    btn.classList.toggle('invisible', config.showArrows === false);
+                    btn.classList.toggle('hidden', config.showArrows === false);
+                });
+
+                nextBtns.forEach(btn => {
+                    btn.disabled = !canNext;
+                    btn.classList.toggle('disabled', !canNext);
+                    btn.classList.toggle('invisible', config.showArrows === false);
+                    btn.classList.toggle('hidden', config.showArrows === false);
+                });
+
+                if (paginationContainer) {
+                    paginationContainer.classList.toggle('invisible', !config.showDots);
+                    paginationContainer.classList.toggle('hidden', !config.showDots);
+                    if (config.showDots) {
+                        const selectedIdx = emblaApi.selectedScrollSnap();
+                        const dots = paginationContainer.querySelectorAll('.embla__dot');
+                        dots.forEach((dot, idx) => {
+                            const isSelected = idx === selectedIdx;
+                            dot.classList.toggle('embla__dot--selected', isSelected);
+                            if (isSelected) {
+                                dot.setAttribute('aria-current', 'true');
+            } else {
+                                dot.removeAttribute('aria-current');
+                            }
+                        });
+            }
+                }
+        };
+
+            prevBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    emblaApi.scrollPrev();
+                }, { signal });
+            });
+            nextBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    emblaApi.scrollNext();
+                }, { signal });
+            });
+
+            const buildDots = () => {
+                if (!paginationContainer || !config.showDots) return;
+                paginationContainer.innerHTML = '';
+                const isSnapPager = paginationContainer.classList.contains('snap-pager');
+                const snaps = emblaApi.scrollSnapList();
+                snaps.forEach((_, idx) => {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = isSnapPager ? 'embla__dot snap-marker' : 'embla__dot';
+                    dot.setAttribute('aria-label', 'Slide ' + (idx + 1));
+                    dot.addEventListener('click', () => emblaApi.scrollTo(idx), { signal });
+                    paginationContainer.appendChild(dot);
+                });
+            };
+
+            buildDots();
+            emblaApi.on('init', updateControls);
+            emblaApi.on('select', updateControls);
+            emblaApi.on('reInit', () => {
+                buildDots();
+                updateControls();
+            });
+            updateControls();
+        };
+
+        const initializeEmbla = (viewport, container, config) => {
+            if (!viewport || !container) return;
+            if (viewport.__embla) {
+                viewport.__embla.destroy();
+                viewport.__embla = null;
+            }
+            viewport.classList.add('slider-instantiated');
+
+            applyLegacyResponsiveLayout(viewport, config);
+
+            viewport.querySelectorAll('img, a').forEach(el => {
+                el.setAttribute('draggable', 'false');
+            });
+
+            const isRtl = (document.documentElement.dir || document.body.dir || 'ltr').toLowerCase() === 'rtl';
+            const plugins = [];
+
+            if (config.autoplay && window.EmblaCarouselPlugins?.Autoplay) {
+                plugins.push(window.EmblaCarouselPlugins.Autoplay({
+                    delay: config.autoplaySpeed || 4000,
+                    stopOnInteraction: false,
+                    stopOnMouseEnter: true
+                }));
+            }
+
+            const emblaOptions = {
+                loop: Boolean(config.loop),
+                direction: isRtl ? 'rtl' : 'ltr',
+                align: config.align || 'start',
+                containScroll: 'trimSnaps',
+                dragFree: Boolean(config.dragFree),
+                slidesToScroll: config.slidesToScroll || 1,
+                dragThreshold: 10,
+                duration: 25
+            };
+
+            const emblaApi = window.EmblaCarousel(viewport, emblaOptions, plugins);
+            viewport.__embla = emblaApi;
+
+            const root = viewport.closest('[data-content-type]') || viewport.parentElement;
+            if (root) {
+                root.classList.add('slider-instantiated');
+                if (!root.hasAttribute('role')) {
+                    root.setAttribute('role', 'region');
+                    root.setAttribute('aria-roledescription', 'carousel');
+                }
+            }
+            setupEmblaControls(emblaApi, root, config);
+
+            emblaApi.on('select', () => {
+                // Pause any playing videos when slide changes
+                viewport.querySelectorAll('iframe').forEach(frame => {
+                    frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo' }), '*');
+                    frame.contentWindow?.postMessage(JSON.stringify({ method: 'pause' }), '*');
+                });
+            });
+
+            return emblaApi;
+        };
+
+        const preparePbSliderStructure = (slider) => {
+            let viewport = slider.querySelector('.embla__viewport, .glider-contain');
+            if (!viewport) {
+                const trackWrapper = document.createElement('div');
+                trackWrapper.className = 'relative';
+
+                viewport = document.createElement('div');
+                viewport.className = 'embla embla__viewport overflow-hidden w-full relative';
+
+            const wrapper = document.createElement('div');
+                wrapper.className = 'embla__container flex';
+
+            slider.querySelectorAll('[data-content-type=slide]').forEach(slide => {
+                    slide.classList.add('embla__slide', 'flex-none', 'w-full');
+                    slide.setAttribute('role', 'group');
+                    slide.setAttribute('aria-roledescription', 'slide');
+                    wrapper.appendChild(slide);
+            });
+
+                viewport.appendChild(wrapper);
+                trackWrapper.appendChild(viewport);
+                slider.appendChild(trackWrapper);
+                slider.insertAdjacentHTML('beforeend', NAV_HTML);
+                slider.querySelectorAll('.embla__button--prev, .embla__button--next').forEach(btn => {
+                    trackWrapper.appendChild(btn);
+                });
+            }
+            return viewport;
+        };
+
+        const prepareProductCarouselStructure = (slider) => {
+            let viewport = slider.querySelector('.embla__viewport');
+            let container = slider.querySelector('.embla__container');
+
+            if (viewport && container) {
+                return viewport;
+            }
+
+            const gliderContain = slider.querySelector('.glider-contain');
+            if (gliderContain) {
+                viewport = gliderContain;
+                viewport.classList.remove('glider-contain');
+            } else if (!viewport) {
+                viewport = document.createElement('div');
+                slider.prepend(viewport);
+            }
+
+            viewport.classList.add('embla', 'embla__viewport', 'overflow-hidden', 'w-full', 'relative');
+            viewport.setAttribute('dir', (document.documentElement.dir || document.body.dir || 'ltr').toLowerCase());
+
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'embla__container flex gap-3 sm:gap-4 relative';
+
+                const items = (gliderContain || slider).querySelectorAll('.product-item');
+                items.forEach(item => {
+                    const slide = document.createElement('div');
+                    slide.className = 'embla__slide flex flex-col h-auto flex-none w-[75%] sm:w-[45%] md:w-1/3 lg:w-1/4';
+                    slide.setAttribute('role', 'group');
+                    slide.setAttribute('aria-roledescription', 'slide');
+                    item.classList.remove('flex-none', 'w-[75%]', 'sm:w-[45%]', 'md:w-1/3', 'lg:w-1/4');
+                    item.classList.add('w-full');
+                    slide.appendChild(item);
+                    container.appendChild(slide);
+            });
+
+                viewport.appendChild(container);
+            }
+
+            // Remove any old internal nav inside viewport
+            viewport.querySelectorAll('.carousel-nav, [data-page-builder-slider-nav]').forEach(n => n.remove());
+
+            let trackWrapper = viewport.parentElement;
+            if (!trackWrapper || trackWrapper === slider || !trackWrapper.classList.contains('relative')) {
+                trackWrapper = document.createElement('div');
+                trackWrapper.className = 'relative';
+                viewport.parentNode.insertBefore(trackWrapper, viewport);
+                trackWrapper.appendChild(viewport);
+            }
+
+            // Ensure navigation exists on slider
+            if (!slider.querySelector('.carousel-nav, [data-page-builder-slider-nav]')) {
+                slider.insertAdjacentHTML('beforeend', NAV_HTML);
+            }
+            slider.querySelectorAll('.embla__button--prev, .embla__button--next').forEach(btn => {
+                trackWrapper.appendChild(btn);
+            });
+
+            return viewport;
+        };
+
+        const prepareTabsStructure = (slider) => {
+            let track = slider.querySelector('.tabs-navigation-track');
+            if (!track) {
+                slider.classList.add('flex', 'items-center', 'gap-2', 'overflow-x-auto', 'scroll-smooth', 'snap-x', 'scrollbar-none');
+            slider.querySelectorAll('.tab-header').forEach(header => {
+                    header.classList.add('shrink-0', 'snap-start');
+            });
+            }
+        };
+
+        const initSliderForElement = (element) => {
+            const type = element.dataset.contentType;
+
+            // 1. PageBuilder Banner Slider
+            if (type === 'slider') {
+                const viewport = preparePbSliderStructure(element);
+                const container = viewport.querySelector('.embla__container') || viewport.firstElementChild;
+                const baseConfig = getBaseConfig(element);
+                let inlineBreakpoints = {};
+                try {
+                    if (element.dataset.breakpoints) inlineBreakpoints = { breakpoints: JSON.parse(element.dataset.breakpoints) };
+                } catch (e) {}
+                const mergedConfig = deepMerge(
+                    { loop: true, showArrows: true, showDots: false, autoplaySpeed: 4000 },
+                    adaptLegacyConfig(GLOBAL_CONFIG.pb),
+                    inlineBreakpoints,
+                    baseConfig
+                );
+                initializeEmbla(viewport, container, mergedConfig);
+            }
+
+            // 2. Product Carousel
+            else if (type === 'products') {
+                const viewport = prepareProductCarouselStructure(element);
+                const container = viewport.querySelector('.embla__container') || viewport.firstElementChild;
+                const baseConfig = getBaseConfig(element);
+                let inlineConfig = {};
+                try {
+                    if (element.dataset.sliderConfig) inlineConfig = adaptLegacyConfig(JSON.parse(element.dataset.sliderConfig));
+                } catch (e) {}
+
+                const mergedConfig = deepMerge(
+                    { loop: false, showArrows: true, showDots: false, autoplaySpeed: 4000 },
+                    adaptLegacyConfig(GLOBAL_CONFIG.products),
+                    inlineConfig,
+                    baseConfig
+                );
+                initializeEmbla(viewport, container, mergedConfig);
+            }
+
+            // 3. Regular Product Slider
+            else if (type === 'products-slider') {
+                const viewport = element.querySelector('.embla__viewport') || element;
+                const container = viewport.querySelector('.embla__container') || viewport.firstElementChild;
+
+                if (viewport && container) {
+                    viewport.classList.add('embla', 'embla__viewport', 'overflow-hidden');
+                    container.classList.add('embla__container', 'flex', 'gap-4');
+                    container.classList.remove('grid', 'overflow-x-scroll', 'sm:grid-cols-2', 'lg:grid-cols-4');
+
+                    // Apply slide sizing only to direct children of the container
+                    Array.from(container.children).forEach(s => {
+                        s.classList.add('embla__slide', 'flex-none', 'w-[75%]', 'sm:w-[45%]', 'md:w-1/3', 'lg:w-1/4');
+                        s.setAttribute('role', 'group');
+                        s.setAttribute('aria-roledescription', 'slide');
+                        // Ensure inner product cards fill the slide and do not duplicate responsive width classes
+                        s.querySelectorAll('.product-item').forEach(item => {
+                            item.classList.remove('flex-none', 'w-[75%]', 'sm:w-[45%]', 'md:w-1/3', 'lg:w-1/4');
+                            item.classList.add('w-full');
+                        });
+                    });
+                }
+
+                if (!element.querySelector('.carousel-nav') && !element.querySelector('[data-page-builder-slider-nav]')) {
+                    element.insertAdjacentHTML('beforeend', NAV_HTML);
+                }
+
+                const baseConfig = getBaseConfig(element);
+                const mergedConfig = deepMerge(
+                    { loop: false, showArrows: true, showDots: false, autoplaySpeed: 4000 },
+                    adaptLegacyConfig(GLOBAL_CONFIG.products),
+                    baseConfig
+                );
+                initializeEmbla(viewport, container, mergedConfig);
+            }
+
+            // 4. Image Carousel
+            else if (type === 'images') {
+                const viewport = element.querySelector('.embla__viewport') || element;
+                const container = viewport.querySelector('.embla__container') || viewport.firstElementChild;
+                if (viewport && container) {
+                    element.classList.add('relative');
+                    viewport.classList.add('embla', 'embla__viewport', 'overflow-hidden', 'relative');
+                    container.classList.add('embla__container', 'flex');
+                    Array.from(container.children).forEach(slide => {
+                        slide.classList.add('embla__slide', 'flex-none', 'w-full');
+                        slide.setAttribute('role', 'group');
+                        slide.setAttribute('aria-roledescription', 'slide');
+                    });
+                    if (!element.querySelector('.carousel-nav, [data-page-builder-slider-nav]')) {
+                        element.insertAdjacentHTML('beforeend', NAV_HTML);
+                            }
+                    initializeEmbla(viewport, container, { loop: true, showArrows: true, showDots: true });
+                        }
+                    }
+
+            // 5. Tabs
+            else if (element.classList.contains('tabs-navigation')) {
+                prepareTabsStructure(element);
+            }
+        };
+
+        const runQueue = () => {
+            if (typeof window.EmblaCarousel === 'undefined') return;
+            initQueue.forEach(el => initSliderForElement(el));
+            initQueue.clear();
+        };
+
+        const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    initQueue.add(el);
+                    obs.unobserve(el);
+                    scriptLoaded ? runQueue() : loadLibrary();
+                }
+            });
+        }, { rootMargin: '500px' });
+
+        const detectPageSliders = () => {
+            const selectors = [
+                '[data-content-type="products"][data-appearance="carousel"]',
+                '[data-content-type="slider"]',
+                '[data-content-type="products-slider"]',
+                '[data-content-type="images"]',
+                '[data-content-type="tabs"] .tabs-navigation'
+            ].join(',');
+
+            document.querySelectorAll(selectors).forEach(el => {
+                if (el.style.pointerEvents === 'none') {
+                    el.style.pointerEvents = '';
+                }
+
+                if (!el.classList.contains('slider-instantiated')) {
+                    if (FORCE_LOAD) {
+                        initQueue.add(el);
+                        scriptLoaded ? runQueue() : loadLibrary();
+                    } else {
+                        observer.observe(el);
+                    }
+                }
+            });
+        };
+
+        window.hyvaEmblaScan = detectPageSliders;
+        window.hyvaEmblaInitElement = (el) => {
+            if (!el) return;
+            const viewports = el.querySelectorAll('.embla__viewport');
+            viewports.forEach(vp => {
+                if (vp.__embla) {
+                    vp.__embla.destroy();
+                    vp.__embla = null;
+                }
+            });
+            el.classList.remove('slider-instantiated');
+            el.querySelectorAll('.slider-instantiated').forEach(child => child.classList.remove('slider-instantiated'));
+
+            initQueue.add(el);
+            scriptLoaded ? runQueue() : loadLibrary();
+        };
+
+        // Compatibility aliases for SR_PageBuilderLazyProducts (carousel-lazy.phtml)
+        window.hyvaSwiperScan = window.hyvaEmblaScan;
+        window.hyvaSwiperInitElement = window.hyvaEmblaInitElement;
+
+        if (window.hyvaSwiperManager) {
+            detectPageSliders();
+            return;
+        }
+        window.hyvaSwiperManager = true;
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', detectPageSliders);
+        else detectPageSliders();
+
+        window.addEventListener('page-content-updated', detectPageSliders);
+    })();
+</script>

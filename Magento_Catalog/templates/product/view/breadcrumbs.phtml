@@ -21,6 +21,7 @@ use Magento\Theme\Block\Html\Breadcrumbs as BreadcrumbsBlock;
 /** @var BreadcrumbsBlock $block */
 /** @var ViewModelRegistry $viewModels */
 /** @var HyvaCsp $hyvaCsp */
+/** @var array[] $crumbs */
 
 /** @var LucideIcons $lucideIcons */
 $lucideIcons = $viewModels->require(LucideIcons::class);
@@ -47,6 +48,22 @@ $product = $currentProductViewModel->exists() ? $currentProductViewModel->get() 
 
 $showBackBtn = $block->getShowBackBtn() !== null ? (bool) $block->getShowBackBtn() : true;
 $overflowStyleSticky = $block->getOverflowStyle() === "sticky";
+
+// Structured data uses the server side crumbs, the client side category trail differs per visitor
+$schemaBreadcrumbs = [];
+if (! $skipLinkedDataJsonSchema) {
+    $currentPageUrl = preg_replace('/[?#].*$/', '', $block->getUrl('', ['_current' => true, '_use_rewrite' => true]));
+    foreach (array_values($crumbs ?: []) as $i => $crumbInfo) {
+        $schemaBreadcrumbs[] = [
+            "@type" => "ListItem",
+            "position" => $i + 1,
+            "item" => [
+                "@id" => $crumbInfo['last'] ? $currentPageUrl : $crumbInfo['link'],
+                "name" => $crumbInfo['label']
+            ]
+        ];
+    }
+}
 
 ?>
 <nav class="breadcrumbs" aria-label="Breadcrumb" x-data="initBreadcrumbs">
@@ -177,31 +194,9 @@ $overflowStyleSticky = $block->getOverflowStyle() === "sticky";
                 this.breadcrumbs = getBreadcrumbs();
                 this.previousPage = this.breadcrumbs[this.breadcrumbs.length - 2];
 
-                <?php if (! $skipLinkedDataJsonSchema): ?>
-                    this.createJsonLd(this.breadcrumbs);
-                <?php endif; ?>
-
                 <?php if ($overflowStyleSticky): ?>
                     this.$nextTick(() => this.checkIfIsSticky())
                 <?php endif; ?>
-            },
-            createJsonLd(breadcrumbs) {
-                const script = document.createElement('script');
-                script.type = 'application/ld+json';
-
-                const itemListElement = breadcrumbs.map((crumb, i) => ({
-                    "@type": "ListItem",
-                    "position": i + 1,
-                    "item": { "@id": crumb.link, "name": crumb.label }
-                }));
-
-                script.appendChild(document.createTextNode(JSON.stringify({
-                    "@context": "https://schema.org",
-                    "@type": "BreadcrumbList",
-                    "itemListElement": itemListElement
-                })));
-
-                document.head.appendChild(script);
             },
             setIsStickyClasses() {
                 if (this.$el.getAttribute('data-type') !== 'product') return;
@@ -238,3 +233,8 @@ $overflowStyleSticky = $block->getOverflowStyle() === "sticky";
     });
 </script>
 <?php $hyvaCsp->registerInlineScript() ?>
+<?php if ($schemaBreadcrumbs): ?>
+    <script type="application/ld+json">
+        { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": <?= /* @noEscape */ json_encode($schemaBreadcrumbs) ?> }
+    </script>
+<?php endif; ?>

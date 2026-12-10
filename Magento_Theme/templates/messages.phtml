@@ -6,28 +6,44 @@
 
 declare(strict_types=1);
 
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\StoreConfig;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+/** @var ViewModelRegistry $viewModels */
 
+/** @var StoreConfig $storeConfig */
+$storeConfig = $viewModels->require(StoreConfig::class);
+
+$defaultSuccessMessageTimeout = $storeConfig->getStoreConfig('hyva_theme_general/messages/success_message_timeout');
 ?>
 <script>
+    <?php if ($defaultSuccessMessageTimeout): ?>
+    window.defaultSuccessMessageTimeout = <?= (int) $defaultSuccessMessageTimeout ?>;
+    <?php endif; ?>
+
     function initMessages() {
-        "use strict";
         return {
-            messages: window.mageMessages || [],
+            messages: [],
             typeNativeToToastMap: {
                 'error': 'danger',
                 'warning': 'warning',
                 'notice': 'info',
                 'success': 'success',
             },
+            init() {
+                this.addMessages(window.mageMessages || []);
+            },
             addMessages(messages) {
                 // NOTE: use setTimeout to make sure the toast component is initialized after page content update
                 setTimeout(() => {
                     messages.map((message) => {
+                        if (!message || !message.text || !message.text.trim()) return;
                         this.showToastMessage(message);
                     });
                 }, 0);
@@ -61,6 +77,7 @@ use Magento\Framework\View\Element\Template;
         }
     }
 </script>
+<?php $hyvaCsp->registerInlineScript() ?>
 
 <?= $block->getChildHtml('markup') ?>
 <?= $block->getChildHtml('logic') ?>

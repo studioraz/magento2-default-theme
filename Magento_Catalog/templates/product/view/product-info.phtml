@@ -27,11 +27,12 @@ $attributesViewModel = $viewModels->require(ProductAttributes::class);
 /** @var Product $product */
 $product = $productViewModel->getProduct();
 $productType = $product->getTypeId();
+$cssClasses = $block->getCssClasses() ?: 'w-full mb-6';
 
 $addToCartBlock = $block->getChildBlock('add_to_cart');
 $reviewHtml = trim($block->getChildHtml('product.info.review'));
 ?>
-<div class="w-full mb-6">
+<div class="<?= $escaper->escapeHtmlAttr($cssClasses) ?>">
 
     <?php if ($reviewHtml): ?>
     <div class="flex mb-2 md:mb-2">
@@ -52,19 +53,16 @@ $reviewHtml = trim($block->getChildHtml('product.info.review'));
         <?= $block->getChildHtml("alert.urls") ?>
     </div>
 
-    <div role="group" class="my-2"
-         aria-label="<?= $escaper->escapeHtmlAttr('Price') ?>"
-         class="product-info-price mb-1">
+    <div role="group"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Price')) ?>"
+         <?php if ($productType === 'bundle'): ?>
+             aria-description="<?= $escaper->escapeHtmlAttr(__('The price depends on the chosen options')) ?>"
+         <?php endif; ?>
+         class="product-info-price my-2 mb-1">
         <?= $block->getChildHtml("product.info.price") ?>
     </div>
 
     <div class="static-add-to-cart flex gap-2">
-        <?php if ($productType === 'bundle'): ?>
-            <span class="sr-only">
-                <?= $escaper->escapeHtml(__('The price depends on the chosen options')) ?>
-            </span>
-        <?php endif; ?>
-
         <?php if ($addToCartBlock): ?>
             <?= $addToCartBlock->setProduct($product)->toHtml(); ?>
         <?php else: ?>
@@ -74,13 +72,13 @@ $reviewHtml = trim($block->getChildHtml('product.info.review'));
     </div>
 
     <?php if ($product->isSaleable() && $block->getChildHtml('addtocart.shortcut.buttons')): ?>
-        <div class="flex mt-4 justify-end">
+        <div class="flex flex-wrap gap-2 mt-4 justify-end [&_.btn]:ml-0">
             <?= $block->getChildHtml('addtocart.shortcut.buttons') ?>
         </div>
     <?php endif; ?>
 
     <?php if ($additionalActions = $block->getChildHtml('product.info.additional.actions')): ?>
-        <div class="flex gap-[14px] mt-3 mb-5 md:mb-4">
+        <div class="flex flex-wrap gap-[14px] mt-3 mb-5 md:mb-4">
             <?= /** @noEscape */ $additionalActions; ?>
         </div>
     <?php endif; ?>

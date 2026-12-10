@@ -22,7 +22,7 @@ $isAdminPreview = strpos($requestUri, 'pagebuilder/stage/preview') !== false;
 if ($isAdminPreview) {
     echo $block->getLayout()
             ->createBlock(Template::class)
-            ->setTemplate('Magento_PageBuilder::swiper/init.phtml')
+            ->setTemplate('Magento_PageBuilder::embla/init.phtml')
             ->setData('view_models', $viewModels)
             ->setData('force_load', true)
             ->toHtml();

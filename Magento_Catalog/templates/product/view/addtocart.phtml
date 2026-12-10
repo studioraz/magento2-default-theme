@@ -39,7 +39,7 @@ $lucideIcons = $viewModels->require(LucideIcons::class);
             <?= $hyvaicons->renderHtml('loader', '', 20, 20, ['aria-hidden' => 'true']); ?>
         </span>
     </template>
-    <?= $lucideIcons->renderHtml('shopping-cart', '', 17, 17, ["aria-hidden" => "true"]) ?>
+    <?= $lucideIcons->renderHtml('shopping-cart', 'shrink-0', 17, 17, ["aria-hidden" => "true"]) ?>
     <?= $block->getData('is_cart_configure') ?
             $escaper->escapeHtml(__('Update item')) :
             $escaper->escapeHtml(__('Add to Cart')) ?>
