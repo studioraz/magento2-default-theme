@@ -173,8 +173,8 @@
             <block name="cart.clear.js" template="Magento_Theme::js/cart-clear-js.phtml"/>
             <block name="header.promo.init" template="Magento_Theme::js/header-promo-init.phtml"/>
             <block class="Magento\Framework\View\Element\Template"
-                   name="swiper.manager.js"
-                   template="Magento_PageBuilder::swiper/init.phtml"/>
+                   name="embla.manager.js"
+                   template="Magento_PageBuilder::embla/init.phtml"/>
             <block name="bf.cache.reload" template="Magento_Theme::js/bf-cache.phtml"/>
             <block name="scroll.to.top" template="Magento_Theme::scroll-to-top.phtml">
                 <arguments>

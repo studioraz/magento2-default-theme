@@ -74,7 +74,7 @@ if ($isSharedItemRenderer && $block->getChildBlock('slider.item.template')) {
 $maxVisibleSlides = $block->getData('max_visible') ?? 4;
 
 // Breakpoints for 1 visible slider items on mobile, 2 visible on md, 3 on lg and 4 on xl (see $sliderPageSize).
-$defaultSliderItemClasses = 'swiper-slide flex flex-col h-auto';
+$defaultSliderItemClasses = 'embla__slide flex flex-col h-auto flex-none w-[75%] sm:w-[45%] md:w-1/3 lg:w-1/4';
 
 $sliderSectionClasses = $block->getData('maybe_purged_tailwind_section_classes') ?? 'lg:mb-[13px] text-gray-700 body-font';
 $slideItemClasses = $block->getData('maybe_purged_tailwind_slide_item_classes') ?? $defaultSliderItemClasses;
@@ -101,20 +101,19 @@ $sliderConfig = [
 <section
     class="<?= $escaper->escapeHtmlAttr($sliderSectionClasses) ?>"
     x-data="initSliderComponent()"
-    x-id="['slider-nav', 'slider-desc', 'slider-id']"
-    role="group"
-    aria-roledescription="<?= $escaper->escapeHtmlAttr(__('Carousel')) ?>"
+    x-id="['slider-nav', 'slider-id']"
+    role="region"
+    aria-roledescription="<?= $escaper->escapeHtmlAttr(__('carousel')) ?>"
     aria-label="<?= $escaper->escapeHtmlAttr(__('Carousel %1', $title)) ?>"
-    :aria-describedby="$id('slider-desc')"
     x-defer="intersect"
 >
     <?php if ($items): ?>
-        <div class="relative" data-content-type="products-slider"
-             data-autoplay="<?= $sliderConfig['autoplay'] ?>"
-             data-autoplay-speed="<?= $sliderConfig['autoplaySpeed'] ?>"
-             data-infinite-loop="<?= $sliderConfig['infiniteLoop'] ?>"
-             data-show-arrows="<?= $sliderConfig['showArrows'] ?>"
-             data-show-dots="<?= $sliderConfig['showDots'] ?>"
+        <div data-content-type="products-slider"
+             data-autoplay="<?= $escaper->escapeHtmlAttr($sliderConfig['autoplay']) ?>"
+             data-autoplay-speed="<?= (int)$sliderConfig['autoplaySpeed'] ?>"
+             data-infinite-loop="<?= $escaper->escapeHtmlAttr($sliderConfig['infiniteLoop']) ?>"
+             data-show-arrows="<?= $escaper->escapeHtmlAttr($sliderConfig['showArrows']) ?>"
+             data-show-dots="<?= $escaper->escapeHtmlAttr($sliderConfig['showDots']) ?>"
         >
             <?php if ($title): ?>
                 <div class="container flex flex-col items-center justify-between max-md:pt-[22px] pt-5 md:pb-3 mx-auto mb-[15px] md:flex-row">
@@ -129,10 +128,11 @@ $sliderConfig = [
             >
                 <?= $escaper->escapeHtml(__('Press to skip carousel')) ?>
             </a>
-            <div class="swiper product-items" :dir="getTextDirection()">
-                <div class="swiper-wrapper mx-auto grid gap-4 sm:grid-cols-2 lg:grid-cols-4 relative overflow-y-hidden overflow-x-scroll">
+            <div class="relative">
+                <div class="embla embla__viewport product-items overflow-hidden" :dir="getTextDirection()">
+                    <div class="embla__container mx-auto flex gap-4 relative">
                     <?php foreach ($items as $product): ?>
-                        <div class="<?= $escaper->escapeHtmlAttr($slideItemClasses) ?>">
+                            <div class="<?= $escaper->escapeHtmlAttr($slideItemClasses) ?>" role="group" aria-roledescription="<?= $escaper->escapeHtmlAttr(__('slide')) ?>">
                             <?= /** @noEscape */ $productListItemViewModel->getItemHtmlWithRenderer(
                                 $sliderItemRenderer,
                                 $product,
@@ -145,14 +145,15 @@ $sliderConfig = [
                         </div>
                     <?php endforeach; ?>
                 </div>
+                    </div>
                 <div class="carousel-nav">
-                    <div class="swiper-pagination invisible"></div>
-                    <div class="swiper-button-prev invisible">
-                        <?= $lucideIcons->renderHtml('chevron-right', '', 24, 24, ['aria-hidden' => 'true']) ?>
-                    </div>
-                    <div class="swiper-button-next invisible">
-                        <?= $lucideIcons->renderHtml('chevron-left', '', 24, 24, ['aria-hidden' => 'true']) ?>
-                    </div>
+                    <div class="embla__dots invisible"></div>
+                    <button type="button" class="embla__button embla__button--prev invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>">
+                        <?= $lucideIcons->arrowLeftHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
+                    </button>
+                    <button type="button" class="embla__button embla__button--next invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>">
+                        <?= $lucideIcons->arrowRightHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
+                    </button>
                 </div>
             </div>
             <span id="<?= $escaper->escapeHtmlAttr($name) ?>-slider-end" tabindex="-1"></span>

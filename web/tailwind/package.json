@@ -6,6 +6,9 @@
   "dependencies": {
     "@hyva-themes/hyva-modules": "^1.6.0",
     "@tailwindcss/cli": "^4.3.5",
+    "embla-carousel": "8.6.0",
+    "embla-carousel-auto-scroll": "8.6.0",
+    "embla-carousel-autoplay": "8.6.0",
     "tailwindcss": "^4.3.5"
   },
   "scripts": {
@@ -14,7 +17,8 @@
     "watch": "npm run generate && npx tailwindcss -i tailwind-source.css -o ../css/styles.css --watch",
     "browser-sync": "npx browser-sync start --config ./browser-sync.config.cjs",
     "build": "npm run generate && npx tailwindcss -i tailwind-source.css -o ../css/styles.css --minify",
-    "build-prod": "npm run build"
+    "build-embla": "esbuild embla-entry.js --bundle --minify --format=iife --outfile=../embla/embla-bundle.min.js",
+    "build-prod": "npm run build && npm run build-embla"
   },
   "engine-strict": true,
   "engines": {
@@ -25,5 +29,8 @@
   ],
   "author": "Hyvä Themes BV",
   "license": "proprietary",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }
