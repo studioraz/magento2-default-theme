@@ -5,15 +5,17 @@
     }
 
     :where(form legend) {
-        @apply text-xl mb-3;
+        font-size: var(--text-xl);
+        line-height: var(--text-xl--line-height);
+        margin-block-end: --spacing(3);
 
         & + br {
-            @apply hidden;
+            display: none;
         }
     }
 
     :where(fieldset ~ fieldset) {
-        @apply mt-8;
+        margin-block-start: --spacing(8);
     }
 }
 

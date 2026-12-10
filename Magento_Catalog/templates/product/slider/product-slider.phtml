@@ -208,10 +208,10 @@ $sliderConfig = [
                     <div class="swiper-pagination invisible"></div>
                 <?php endif; ?>
                 <?php if ($sliderConfig['showArrows'] === 'true'): ?>
-                    <div class="swiper-button-prev invisible">
+                    <div class="swiper-button-prev invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Previous slide')) ?>">
                         <?= $lucideIcons->arrowLeftHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
                     </div>
-                    <div class="swiper-button-next invisible">
+                    <div class="swiper-button-next invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Next slide')) ?>">
                         <?= $lucideIcons->arrowRightHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
                     </div>
                 <?php endif; ?>
