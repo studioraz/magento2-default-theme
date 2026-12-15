@@ -35,12 +35,20 @@ use Magento\Framework\View\Element\Template;
             onFormSubmit(event) {
                 event.preventDefault();
 
+                if (this.isLoading) {
+                    return;
+                }
+
+                this.isLoading = true;
+
                 this.validate()
                     .then(() => {
                         // all fields validated
                         this.addToCart.call(this, event.target);
                     })
                     .catch((invalid) => {
+                        this.isLoading = false;
+
                         if (invalid.length > 0) {
                             invalid[0].focus();
                         }
@@ -62,14 +70,27 @@ use Magento\Framework\View\Element\Template;
                     }
                 }).then(response => {
                     if (!response.ok) {
-                        return form.submit();
+                        throw new Error(`Add to cart request failed with status ${response.status}`);
                     }
 
                     return response.json();
                 }).then(data => {
                     if (data.backUrl) {
-                        form.submit();
+                        const currentUrl = new URL(window.location.href);
+                        const backUrl = new URL(data.backUrl, currentUrl);
+                        const currentPath = currentUrl.pathname.replace(/\/+$/, '');
+                        const backPath = backUrl.pathname.replace(/\/+$/, '');
 
+                        if (
+                            backUrl.origin !== currentUrl.origin ||
+                            backPath !== currentPath ||
+                            backUrl.search !== currentUrl.search
+                        ) {
+                            window.location.assign(data.backUrl);
+                            return;
+                        }
+
+                        window.dispatchEvent(new CustomEvent('reload-customer-section-data'));
                         return;
                     }
 

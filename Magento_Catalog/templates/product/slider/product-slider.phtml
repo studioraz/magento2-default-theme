@@ -41,15 +41,11 @@ $headingCssClasses = $block->getHeadingCssClasses() ?: 'text-2xl font-medium';
 
 $columnCount = $block->getColumnCount() ?? $block->getData('column_count') ?? 4;
 $sliderClasses = implode(' ', array_filter([
-        'swiper-wrapper',
+        'embla__container',
         'mx-auto',
-        'grid',
+        'flex',
         'gap-4',
-        'sm:grid-cols-2',
-        'lg:grid-cols-4',
         'relative',
-        'overflow-y-hidden',
-        'overflow-x-scroll',
         $block->getSliderCssClasses()
 ]));
 
@@ -156,6 +152,8 @@ $sliderConfig = [
 <section
         id="<?= $escaper->escapeHtmlAttr($sliderName) ?>"
         class="<?= $escaper->escapeHtmlAttr($cssClasses) ?>"
+        role="region"
+        aria-roledescription="<?= $escaper->escapeHtmlAttr(__('carousel')) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr($title); ?>"
         data-slider-type="<?= $escaper->escapeHtmlAttr($type) ?>"
         x-data="initSliderComponent()"
@@ -167,7 +165,6 @@ $sliderConfig = [
     ><?= $escaper->escapeHtml(__('Press to skip carousel')) ?></a>
 
     <div
-            class="relative"
             data-content-type="products-slider"
             data-autoplay="<?= $escaper->escapeHtmlAttr($sliderConfig['autoplay']) ?>"
             data-autoplay-speed="<?= (int)$sliderConfig['autoplaySpeed'] ?>"
@@ -185,10 +182,11 @@ $sliderConfig = [
             <?php endif; ?>
         </div>
 
-        <div class="swiper product-items" :dir="getTextDirection()">
+        <div class="relative">
+            <div class="embla embla__viewport product-items overflow-hidden" :dir="getTextDirection()">
             <div class="<?= $escaper->escapeHtmlAttr($sliderClasses) ?>">
                 <?php foreach ($items as $product): ?>
-                    <div class="swiper-slide flex flex-col h-auto" role="tabpanel">
+                        <div class="embla__slide flex flex-col h-auto flex-none w-[75%] sm:w-[45%] md:w-1/3 lg:w-1/4" role="group" aria-roledescription="<?= $escaper->escapeHtmlAttr(__('slide')) ?>">
                         <?= /** @noEscape */
                         $productListItemViewModel->getItemHtmlWithRenderer(
                                 $itemRenderer,
@@ -202,18 +200,19 @@ $sliderConfig = [
                     </div>
                 <?php endforeach; ?>
             </div>
+            </div>
 
             <div class="carousel-nav">
                 <?php if ($sliderConfig['showDots'] === 'true'): ?>
-                    <div class="swiper-pagination invisible"></div>
+                    <div class="embla__dots invisible"></div>
                 <?php endif; ?>
                 <?php if ($sliderConfig['showArrows'] === 'true'): ?>
-                    <div class="swiper-button-prev invisible">
+                    <button type="button" class="embla__button embla__button--prev invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>">
                         <?= $lucideIcons->arrowLeftHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
-                    </div>
-                    <div class="swiper-button-next invisible">
+                    </button>
+                    <button type="button" class="embla__button embla__button--next invisible" aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>">
                         <?= $lucideIcons->arrowRightHtml('rtl:rotate-180', 24, 24, ['aria-hidden' => 'true']) ?>
-                    </div>
+                    </button>
                 <?php endif; ?>
             </div>
         </div>
