@@ -14,15 +14,13 @@ use Hyva\Theme\Model\ViewModelRegistry;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
-
-$swiperUrl = $block->getViewFileUrl('swiper/swiper-bundle.min.js');
 ?>
 <script>
     function promoSliderInit() {
         return {
-            dir: document.querySelector('html').getAttribute('dir'),
             isHidden: false,
-            swiperInstance: null,
+            emblaApi: null,
+            abortController: null,
 
             eventListeners: {
                 ['@scroll.window'](event) {
@@ -48,7 +46,7 @@ $swiperUrl = $block->getViewFileUrl('swiper/swiper-bundle.min.js');
 
             init() {
                 this.$nextTick(() => {
-                    this.initSwiper();
+                    this.initEmbla();
                     setTimeout(() => {
                         this.closeSearchButtonPosition();
                     }, 10);
@@ -59,58 +57,73 @@ $swiperUrl = $block->getViewFileUrl('swiper/swiper-bundle.min.js');
                 this.isHidden = window.scrollY > 1;
             },
 
-            loadSwiper() {
-                if (typeof Swiper !== 'undefined') {
-                    return Promise.resolve(window.Swiper);
+            initEmbla() {
+                if (!this.$refs.slider) return;
+
+                window.loadEmblaScript(() => {
+                    const viewport = this.$refs.slider;
+                    if (!viewport || this.emblaApi) return;
+
+                    if (viewport.__embla) {
+                        viewport.__embla.destroy();
+                        viewport.__embla = null;
                 }
 
-                if (typeof window.hyvaLoadSwiper === 'function') {
-                    return window.hyvaLoadSwiper();
+                    viewport.classList.add('embla', 'embla__viewport');
+                    if (viewport.firstElementChild) {
+                        viewport.firstElementChild.classList.add('embla__container');
+                        Array.from(viewport.firstElementChild.children).forEach(slide => {
+                            slide.classList.add('embla__slide');
+                    });
                 }
-
-                if (!window.hyvaSwiperPromise) {
-                    window.hyvaSwiperLoading = true;
-                    const swiperSrc = '<?= $escaper->escapeUrl($swiperUrl) ?>';
-
-                    window.hyvaSwiperPromise = new Promise((resolve, reject) => {
-                            const script = document.createElement('script');
-                            script.src = swiperSrc;
-                            script.async = true;
-                            script.onload = () => resolve(window.Swiper);
-                            script.onerror = (err) => {
-                                window.hyvaSwiperPromise = null;
-                                window.hyvaSwiperLoading = false;
-                                reject(err);
-                            };
-                            document.head.appendChild(script);
+                    viewport.querySelectorAll('img, a').forEach(el => {
+                        el.setAttribute('draggable', 'false');
                     });
 
-                    window.hyvaLoadSwiper = window.hyvaLoadSwiper || (() => window.hyvaSwiperPromise);
-                }
+                    const isRtl = (document.documentElement.dir || document.body.dir || 'ltr').toLowerCase() === 'rtl';
 
-                return window.hyvaSwiperPromise;
-            },
+                    const plugins = [];
+                    if (window.EmblaCarouselPlugins?.Autoplay) {
+                        plugins.push(window.EmblaCarouselPlugins.Autoplay({
+                            delay: 5000,
+                            stopOnInteraction: false,
+                            stopOnMouseEnter: true
+                        }));
+                    }
 
-            initSwiper() {
-                this.loadSwiper().then(() => this.runSwiperConfig()).catch(console.error);
-            },
-
-            runSwiperConfig() {
-                if (this.swiperInstance || !this.$refs.slider) return;
-
-                this.swiperInstance = new Swiper(this.$refs.slider, {
-                    spaceBetween: 0,
+                    this.emblaApi = window.EmblaCarousel(viewport, {
                     loop: true,
-                    slidesPerView: 1,
-                    autoplay: {
-                        delay: 5000,
-                    },
-                    navigation: {
-                        nextEl: '.swiper-button-next-promo',
-                        prevEl: '.swiper-button-prev-promo',
-                    },
+                        direction: isRtl ? 'rtl' : 'ltr',
+                        align: 'start',
+                    }, plugins);
+                    viewport.__embla = this.emblaApi;
+
+                    this.abortController = new AbortController();
+                    const { signal } = this.abortController;
+
+                    const prevBtn = document.querySelector('.embla__button--prev-promo, [data-promo-prev]');
+                    const nextBtn = document.querySelector('.embla__button--next-promo, [data-promo-next]');
+
+                    if (prevBtn) {
+                        prevBtn.addEventListener('click', () => this.emblaApi && this.emblaApi.scrollPrev(), { signal });
+                    }
+                    if (nextBtn) {
+                        nextBtn.addEventListener('click', () => this.emblaApi && this.emblaApi.scrollNext(), { signal });
+                    }
                 });
+                    },
+
+            destroy() {
+                this.abortController?.abort();
+                this.abortController = null;
+                if (this.emblaApi) {
+                    this.emblaApi.destroy();
+                    this.emblaApi = null;
             }
+                if (this.$refs.slider && this.$refs.slider.__embla) {
+                    this.$refs.slider.__embla = null;
         }
+    }
+        };
     }
 </script>
