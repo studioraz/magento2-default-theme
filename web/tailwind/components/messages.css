@@ -21,7 +21,7 @@
         }
 
         a {
-            @apply underline;
+            text-decoration-line: underline;
         }
     }
 }
@@ -30,6 +30,8 @@
     @apply relative z-[60];
 
     .messages section#messages {
-        @apply container mx-auto py-3;
+        @apply container;
+        margin-inline: auto;
+        padding-block: --spacing(3);
     }
 }

@@ -72,8 +72,6 @@
                 </arguments>
             </block>
         </referenceContainer>
-
         <move element="category.description2" destination="content" after="category.products" />
-
     </body>
 </page>
