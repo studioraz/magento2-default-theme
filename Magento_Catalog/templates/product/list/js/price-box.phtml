@@ -23,6 +23,8 @@ use Magento\Framework\View\Element\Template;
                 const regularPriceLabel = this.$root.querySelector('.normal-price .price-label');
                 const regularPriceElement = this.$root.querySelector('.normal-price [data-price-type=finalPrice].price-wrapper .price');
                 const basePriceElement = this.$root.querySelector('.normal-price [data-price-type=basePrice].price-wrapper .price');
+                const oldPriceContainer = this.$root.querySelector('.old-price');
+                const oldPriceElement = this.$root.querySelector('.old-price [data-price-type=oldPrice].price-wrapper .price');
                 if (priceData.finalPrice.amount < priceData.oldPrice.amount) {
                     regularPriceLabel && regularPriceLabel.classList.add('hidden');
                 } else {
@@ -30,6 +32,8 @@ use Magento\Framework\View\Element\Template;
                 }
                 regularPriceElement && (regularPriceElement.innerText = hyva.formatPrice(priceData.finalPrice.amount));
                 basePriceElement && (basePriceElement.innerText = hyva.formatPrice(priceData.basePrice.amount));
+                oldPriceElement && (oldPriceElement.innerText = hyva.formatPrice(priceData.oldPrice.amount));
+                oldPriceContainer && (oldPriceContainer.style.display = priceData.finalPrice.amount < priceData.oldPrice.amount ? '' : 'none');
             }
         }
     }
