@@ -1,0 +1,58 @@
+<?php
+/**
+ * Override of Magento_ConfigurableProduct::product/price/final_price.phtml
+ *
+ * Changes: the old price is also rendered on product listings (core skips it there).
+ */
+
+declare(strict_types=1);
+
+use Magento\ConfigurableProduct\Pricing\Render\FinalPriceBox;
+use Magento\Framework\Escaper;
+
+/** @var FinalPriceBox $block */
+/** @var Escaper $escaper */
+
+$regularPriceModel = $block->getPriceType('regular_price');
+$finalPriceModel = $block->getPriceType('final_price');
+$idSuffix = $block->getIdSuffix() ?: '';
+$schema = $block->getZone() === 'item_view';
+$product = $regularPriceModel->getProduct();
+
+// When only some options are discounted the old price can equal the final price. It is then rendered hidden,
+// so initPriceBox() can reveal it once a discounted option is selected.
+$isDiscounted = $finalPriceModel->getAmount()->getValue() < $regularPriceModel->getAmount()->getValue();
+?>
+<span class="normal-price">
+    <?= /* @noEscape */ $block->renderAmount($finalPriceModel->getAmount(), [
+        'display_label' => $regularPriceModel->isChildProductsOfEqualPrices($product) ? '' : __('As low as'),
+        'price_id' => $block->getPriceId('product-price-' . $idSuffix),
+        'price_type' => 'finalPrice',
+        'include_container' => true,
+        'schema' => $schema,
+    ]) ?>
+</span>
+
+<?php if ($block->hasSpecialPrice()): ?>
+    <span class="old-price"<?= $isDiscounted ? '' : ' style="display: none"' ?>>
+        <?= /* @noEscape */ $block->renderAmount($regularPriceModel->getAmount(), [
+            'display_label' => __('Regular Price'),
+            'price_id' => $block->getPriceId('old-price-' . $idSuffix),
+            'price_type' => 'oldPrice',
+            'include_container' => true,
+            'skip_adjustments' => true,
+        ]) ?>
+    </span>
+<?php endif; ?>
+
+<?php if ($block->showMinimalPrice()): ?>
+    <?php if ($block->getUseLinkForAsLowAs()): ?>
+        <a href="<?= $escaper->escapeUrl($block->getSaleableItem()->getProductUrl()) ?>" class="minimal-price-link">
+            <?= /* @noEscape */ $block->renderAmountMinimal() ?>
+        </a>
+    <?php else: ?>
+        <span class="minimal-price-link">
+            <?= /* @noEscape */ $block->renderAmountMinimal() ?>
+        </span>
+    <?php endif; ?>
+<?php endif; ?>
