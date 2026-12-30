@@ -3,27 +3,13 @@
  * See LICENSE.txt for license details.
  */
 
-/*rtl:begin:ignore*/
 //
 //  =============================================================================
-//  Transactional Email Styles (RTL Theme)
+//  Transactional Email Styles
 //  =============================================================================
-//  This file is written with explicit RTL (Right-to-Left) rules for Hebrew/Arabic.
-//  The /*rtl:begin:ignore*/ wrapper prevents automated flip processors from
-//  inverting these already-RTL declarations.
-//
-//  LTR THEME CONVERSION GUIDE:
-//  If using this file in an LTR theme, change the following:
-//  1. direction: change all `direction: rtl;` to `direction: ltr;` (or remove)
-//  2. text-align: change default `text-align: right;` to `text-align: left;`
-//  3. .email-items:
-//     - .item-info & th labels: change `text-align: right;` to `text-align: left;`
-//     - .item-price & totals amounts: change `text-align: left;` to `text-align: right;`
-//     - .order-totals th: change `text-align: right;` to `text-align: left;`
-//     - .order-totals td: change `text-align: left;` to `text-align: right;`
-//  4. .order-details padding:
-//     - First column: change `padding: 10px 0 15px 15px;` to `padding: 10px 15px 15px 0;`
-//     - Adjacent column (+): change `padding: 10px 15px 15px 0;` to `padding: 10px 0 15px 15px;`
+//  Written in standard LTR. For RTL locales (e.g., he_IL, ar_SA),
+//  studioraz/magento2-rtl-css automatically flips direction, alignments,
+//  and horizontal paddings during static content compilation.
 //  =============================================================================
 
 // Import custom email fonts
@@ -33,19 +19,19 @@
 //  Typography & Layout Base
 //  ---------------------------------------------
 body {
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 table {
     border-collapse: collapse;
-    direction: rtl;
+    direction: ltr;
 }
 
 .wrapper {
     width: 100% !important;
-    direction: rtl;
+    direction: ltr;
 }
 
 .wrapper-inner {
@@ -57,19 +43,19 @@ table {
     width: 600px !important;
     max-width: 100% !important;
     margin: 0 auto;
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
 }
 
 .header {
     padding: 10px 10px 0;
-    text-align: right;
+    text-align: left;
 }
 
 .main-content {
     padding: 10px;
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
 }
 
 h1,
@@ -82,23 +68,23 @@ p,
 span,
 td,
 th {
-    text-align: right;
+    text-align: left;
 }
 
 .email-order {
     width: 100% !important;
     border-collapse: collapse;
-    direction: rtl;
+    direction: ltr;
 }
 
 .email-intro td {
     padding-bottom: 20px;
-    text-align: right;
+    text-align: left;
 }
 
 .email-summary td {
     padding-bottom: 20px;
-    text-align: right;
+    text-align: left;
 }
 
 .email-summary h1 {
@@ -106,13 +92,13 @@ th {
     margin-bottom: 5px;
     font-size: 24px;
     font-weight: 300;
-    text-align: right;
+    text-align: left;
 }
 
 .email-summary p {
     margin-top: 0;
     margin-bottom: 10px;
-    text-align: right;
+    text-align: left;
 }
 
 //
@@ -122,19 +108,19 @@ th {
     width: 100% !important;
     margin-bottom: 25px;
     border-collapse: collapse;
-    direction: rtl;
+    direction: ltr;
 
     tr {
         > .address-details,
         > .method-info {
-            padding: 10px 0 15px 15px;
+            padding: 10px 15px 15px 0;
             width: 50%;
             vertical-align: top;
-            text-align: right;
+            text-align: left;
 
             + .address-details,
             + .method-info {
-                padding: 10px 15px 15px 0;
+                padding: 10px 0 15px 15px;
             }
 
             h3 {
@@ -142,20 +128,20 @@ th {
                 margin-bottom: 8px;
                 font-size: 16px;
                 font-weight: 700;
-                text-align: right;
+                text-align: left;
             }
 
             p {
                 margin: 0;
                 line-height: 1.5;
-                text-align: right;
+                text-align: left;
             }
         }
     }
 
     .payment-method {
         margin: 0;
-        text-align: right;
+        text-align: left;
 
         .title {
             font-weight: 400;
@@ -172,7 +158,7 @@ th {
     margin-top: 15px;
     margin-bottom: 20px;
     border: 1px solid #e5e7eb;
-    direction: rtl;
+    direction: ltr;
 
     thead {
         tr {
@@ -182,7 +168,7 @@ th {
                 font-weight: 700;
                 border-bottom: 1px solid #e5e7eb;
                 vertical-align: middle;
-                text-align: right;
+                text-align: left;
             }
         }
     }
@@ -198,35 +184,35 @@ th {
     }
 
     .item-info {
-        text-align: right !important;
+        text-align: left !important;
         width: 60%;
 
         .product-name {
             font-weight: 700;
             margin: 0 0 5px 0;
-            text-align: right;
+            text-align: left;
         }
 
         .sku {
             margin: 0;
             color: #6b7280;
             font-size: 12px;
-            text-align: right;
+            text-align: left;
         }
 
         .item-options {
             margin: 5px 0 0;
             font-size: 12px;
-            text-align: right;
+            text-align: left;
 
             dt {
                 font-weight: 700;
-                text-align: right;
+                text-align: left;
             }
 
             dd {
                 margin: 0 0 5px;
-                text-align: right;
+                text-align: left;
             }
         }
     }
@@ -238,7 +224,7 @@ th {
 
     .item-price,
     .item-subtotal {
-        text-align: left !important;
+        text-align: right !important;
         width: 25%;
     }
 
@@ -246,14 +232,14 @@ th {
     tfoot {
         tr {
             th {
-                text-align: right !important;
+                text-align: left !important;
                 padding: 8px 10px;
                 font-weight: 400;
                 border-top: 1px solid #e5e7eb;
             }
 
             td {
-                text-align: left !important;
+                text-align: right !important;
                 padding: 8px 10px;
                 border-top: 1px solid #e5e7eb;
             }
@@ -277,14 +263,14 @@ th {
     width: 100% !important;
     border-collapse: collapse;
     margin-bottom: 15px;
-    direction: rtl;
+    direction: ltr;
 
     td {
         background-color: #fdf0d5;
         border: 1px solid #f5c6cb;
         padding: 10px;
-        text-align: right;
-        direction: rtl;
+        text-align: left;
+        direction: ltr;
     }
 }
 
@@ -293,15 +279,15 @@ th {
 //  ---------------------------------------------
 .footer {
     padding: 0 10px 10px;
-    text-align: right;
-    direction: rtl;
+    text-align: left;
+    direction: ltr;
 }
 
 .closing {
     margin-top: 0;
     margin-bottom: 10px;
-    text-align: right;
-    direction: rtl;
+    text-align: left;
+    direction: ltr;
 }
 
 //
@@ -309,16 +295,15 @@ th {
 //  ---------------------------------------------
 .price {
     white-space: nowrap;
-    direction: rtl;
+    /*!rtl:ignore*/
+    direction: ltr;
     display: inline-block;
     unicode-bidi: embed;
 }
 
 .no-link {
-    direction: rtl;
+    /*!rtl:ignore*/
+    direction: ltr;
     display: inline-block;
     unicode-bidi: embed;
 }
-/*rtl:end:ignore*/
-
-
