@@ -116,7 +116,6 @@ $uniqueId = '_' . uniqid();
                     if (!response) {
                         return;
                     }
-
                     if (response.success === false) {
                         typeof window.dispatchMessages !== "undefined" && window.dispatchMessages(
                             [{
@@ -125,7 +124,6 @@ $uniqueId = '_' . uniqid();
                             }], 5000
                         );
                     }
-
                     const reloadCustomerDataEvent = new CustomEvent("reload-customer-section-data");
                     window.dispatchEvent(reloadCustomerDataEvent);
                 }).catch((error) => {

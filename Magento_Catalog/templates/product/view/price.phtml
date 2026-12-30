@@ -15,6 +15,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Pricing\Price\FinalPrice;
 use Magento\Catalog\Pricing\Price\RegularPrice;
 use Magento\Catalog\Pricing\Price\TierPrice;
+use Magento\ConfigurableProduct\Pricing\Price\ConfigurableRegularPriceInterface;
 use Magento\Framework\Escaper;
 use Magento\Framework\Pricing\Render;
 use Magento\Msrp\Pricing\Price\MsrpPrice;
@@ -35,6 +36,24 @@ $productViewModel = $viewModels->require(ProductPage::class);
 $regularPrice = $productPriceViewModel->getPriceValue(RegularPrice::PRICE_CODE, $product);
 $finalPrice = $productPriceViewModel->getPriceValue(FinalPrice::PRICE_CODE, $product);
 $tierPrices = $productPriceViewModel->getTierPrices(TierPrice::PRICE_CODE, $product);
+
+$regularPriceModel = $productPriceViewModel->getPrice(RegularPrice::PRICE_CODE, $product);
+
+// The "As low as" label only applies when the child products span a range of prices
+$hasPriceRange = false;
+if ($regularPriceModel instanceof ConfigurableRegularPriceInterface) {
+    if (method_exists($regularPriceModel, 'isChildProductsOfEqualPrices')) {
+        // Magento 2.4.7 and 2.4.8 fail inside this method when no child is available, so check for one first.
+        // Magento 2.4.9 and up compare the final prices, so a special price on a single child counts as a range
+        $hasPriceRange = $regularPriceModel->getMaxRegularAmount()
+            && ! $regularPriceModel->isChildProductsOfEqualPrices($product);
+    } else {
+        $minRegularAmount = $regularPriceModel->getMinRegularAmount();
+        $maxRegularAmount = $regularPriceModel->getMaxRegularAmount();
+        $hasPriceRange = $minRegularAmount && $maxRegularAmount
+            && $minRegularAmount->getValue() < $maxRegularAmount->getValue();
+    }
+}
 
 if ($productPriceViewModel->displayPriceInclAndExclTax()) {
     $regularPriceExclTax = $productPriceViewModel->getPriceValueExclTax(RegularPrice::PRICE_CODE, $product);
@@ -60,7 +79,7 @@ if ($msrpPrice = iterator_to_array($product->getPriceInfo()->getPrices())[MsrpPr
                     ['data' => ['price_render_handle' => 'catalog_product_prices']]
             );
         }
-        echo /** @noEscape */ $priceRender->render(FinalPrice::PRICE_CODE, $product);
+        echo /** @noEscape */ $priceRender->render(FinalPrice::PRICE_CODE, $product, ['zone' => Render::ZONE_ITEM_VIEW]);
         return;
     }
 }
@@ -272,9 +291,12 @@ if ($msrpPrice = iterator_to_array($product->getPriceInfo()->getPrices())[MsrpPr
             <?php endif; ?>
         <?php endif; ?>
 
-        <div class="final-price <?= $finalPrice < $regularPrice ? 'text-special-price' : 'text-price' ?> flex justify-center order-1 me-2" itemprop="offers" itemscope="" itemtype="http://schema.org/Offer">
+        <div class="final-price <?= $finalPrice < $regularPrice ? 'text-special-price' : 'text-price' ?> flex justify-center order-1 me-2" itemprop="offers" itemscope="" itemtype="https://schema.org/Offer">
+            <span class="price-label">
+                <?= $hasPriceRange ? $escaper->escapeHtml(__('As low as')) . ':' : '' ?>
+            </span>
             <span id="product-price-<?= (int)$product->getId() ?>" class="price-wrapper">
-                <span class="price" x-html="getFormattedFinalPrice()">
+                <span class="price" x-text="getFormattedFinalPrice()">
                     <?= /** @noEscape */ $productViewModel->format($finalPrice, false) ?>
                 </span>
             </span>
@@ -319,9 +341,14 @@ if ($msrpPrice = iterator_to_array($product->getPriceInfo()->getPrices())[MsrpPr
     </template>
     <template x-if="activeProductsPriceData">
         <div class="final-price inline-block">
+            <?php if ($hasPriceRange): ?>
+                <span class="price-label" x-show="showRegularPriceLabel">
+                    <?= $escaper->escapeHtml(__('As low as')) ?>:
+                </span>
+            <?php endif; ?>
             <span id="product-price-<?= (int)$product->getId() ?>"
                   class="price-wrapper title-font font-medium text-2xl text-dark-red leading-9">
-                <span class="price inline-block h-9" x-html="getFormattedFinalPrice()"></span>
+                <span class="price inline-block h-9" x-text="getFormattedFinalPrice()"></span>
             </span>
         </div>
     </template>

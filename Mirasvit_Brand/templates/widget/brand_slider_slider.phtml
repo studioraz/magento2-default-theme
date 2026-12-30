@@ -41,193 +41,40 @@ $storeConfig = $viewModels->require(StoreConfig::class);
 $storeBrandSliderConfig = $storeConfig->getStoreConfig('brand/brand_slider/slider_config');
 $configJson = is_string($storeBrandSliderConfig) ? $storeBrandSliderConfig : '{}';
 $configArray = is_array($decoded = json_decode($configJson ?? '{}', true)) ? $decoded : [];
-$parsedJson = json_encode($configArray);
-
 $isMarqueeMode = isset($configArray['slidesPerView']) && $configArray['slidesPerView'] === 'auto';
-$sliderConfigCssClass = $isMarqueeMode ? 'has-slider-config' : '';
+$pauseOnHover = (bool)$block->getData('pause_on_hover');
+$isAutoplayLoop = (bool)$block->getData('is_autoplay_loop');
+$isAutoplay = (bool)$block->getData('is_autoplay');
+$autoplayInterval = (int)$block->getData('autoplay_interval') ?: 4000;
 
-$swiperUrl = $block->getViewFileUrl('swiper/swiper-bundle.min.js');
+$emblaOptions = [
+    'loop' => $isAutoplayLoop || $isMarqueeMode,
+    'align' => 'start',
+    'containScroll' => 'trimSnaps'
+];
+
+$emblaPlugins = [];
+if ($isMarqueeMode) {
+    $emblaPlugins['AutoScroll'] = [
+        'speed' => 1,
+        'stopOnInteraction' => false,
+        'stopOnMouseEnter' => $pauseOnHover,
+        'playOnInit' => true
+    ];
+} elseif ($isAutoplay) {
+    $emblaPlugins['Autoplay'] = [
+        'delay' => $autoplayInterval,
+        'stopOnInteraction' => false,
+        'stopOnMouseEnter' => $pauseOnHover
+    ];
+                }
 ?>
-<script>
-    'use strict';
 
-    function initBrandSliderComponent() {
-        const parsedConfig = <?= $parsedJson ?>;
-
-        return {
-            config: parsedConfig,
-            autoplayInterval: <?= (int)$block->getData('autoplay_interval') ?>,
-            isAutoplay: <?= (int)$block->getData('is_autoplay') ?>,
-            isAutoplayLoop: <?= (int)$block->getData('is_autoplay_loop') ?>,
-            pauseOnHover: <?= (int)$block->getData('pause_on_hover') ?>,
-            isShowPagination: <?= $isShowPagination ?>,
-            swiperInstance: null,
-
-            loadSwiper() {
-                if (typeof Swiper !== 'undefined') {
-                    return Promise.resolve(window.Swiper);
-                }
-
-                if (typeof window.loadSwiper === 'function') {
-                    return window.loadSwiper();
-                }
-
-                if (!window.hyvaSwiperPromise) {
-                    window.hyvaSwiperLoading = true;
-                    const swiperSrc = '<?= $escaper->escapeUrl($swiperUrl) ?>';
-
-                    window.hyvaSwiperPromise = new Promise((resolve, reject) => {
-                            const script = document.createElement('script');
-                            script.src = swiperSrc;
-                            script.async = true;
-                            script.onload = () => resolve(window.Swiper);
-                            script.onerror = (err) => {
-                                window.hyvaSwiperPromise = null;
-                                window.hyvaSwiperLoading = false;
-                                reject(err);
-                            };
-                            document.head.appendChild(script);
-                    });
-
-                    window.loadSwiper = window.loadSwiper || (() => window.hyvaSwiperPromise);
-                }
-
-                return window.hyvaSwiperPromise;
-            },
-
-            initSwiper() {
-                this.loadSwiper().then(() => this.runSwiperConfig()).catch(console.error);
-            },
-
-            runSwiperConfig() {
-                if (this.swiperInstance) return;
-
-                const container = this.$el.querySelector('.brand-swiper-container');
-                if (!container) return;
-
-                const isLoop = !!this.isAutoplayLoop;
-                const itemCount = <?= count($items) ?>;
-
-                const nextButton = this.$el.querySelector('.swiper-button-next.brand');
-                const prevButton = this.$el.querySelector('.swiper-button-prev.brand');
-                const paginationEl = this.$el.querySelector('.swiper-pagination.brand');
-
-                const swiperOptions = {
-                    autoplay: this.isAutoplay ? {
-                        delay: this.autoplayInterval,
-                        disableOnInteraction: false,
-                        pauseOnMouseEnter: this.pauseOnHover
-                    } : false,
-                    loop: isLoop,
-                    freeMode: true,
-                    watchSlidesProgress: true,
-                    pagination: (this.isShowPagination && paginationEl) ? {
-                        el: paginationEl,
-                        clickable: true,
-                    } : false,
-                    navigation: (nextButton && prevButton) ? {
-                        nextEl: nextButton,
-                        prevEl: prevButton,
-                    } : false,
-                    breakpoints: {
-                        0: {slidesPerView: 2.5, spaceBetween: 5},
-                        425: {slidesPerView: 3.5, spaceBetween: 5},
-                        768: {slidesPerView: 6, slidesPerGroup: 6, spaceBetween: 10},
-                        1024: {slidesPerView: 6, slidesPerGroup: 1, spaceBetween: 10},
-                        1440: {slidesPerView: 7, slidesPerGroup: 1, spaceBetween: 10}
-                    },
-                    on: {
-                        progress: (swiper) => {
-                            if (!swiper.visibleSlides) return;
-                            swiper.visibleSlides.forEach((slide) => {
-                                const img = slide.querySelector('img[loading="lazy"]');
-                                if (img) {
-                                    img.setAttribute('loading', 'eager');
-                                }
-                            });
-                        }
-                    }
-                };
-
-                const isMarquee = this.config.slidesPerView === 'auto';
-
-                // Marquee mode: slides use CSS width, so Swiper must use slidesPerView:'auto'
-                // and breakpoints must be fully excluded to prevent numeric overrides
-                if (isMarquee) {
-                    delete swiperOptions.breakpoints;
-                    swiperOptions.slidesPerView = 'auto';
-                    swiperOptions.spaceBetween = 10;
-                    if (isLoop) {
-                        swiperOptions.loopedSlides = itemCount;
-                    }
-                }
-
-                const {
-                    breakpoints: cfgBreakpoints,
-                    loop: cfgLoop,
-                    slidesPerView: cfgSpv,
-                    ...safeConfig
-                } = (this.config || {});
-
-                const finalConfig = {
-                    ...swiperOptions,
-                    ...safeConfig,
-                    breakpoints: isMarquee
-                        ? undefined
-                        : (swiperOptions.breakpoints && cfgBreakpoints)
-                            ? {...swiperOptions.breakpoints, ...cfgBreakpoints}
-                            : (cfgBreakpoints || swiperOptions.breakpoints),
-                    ...(isMarquee ? {slidesPerView: 'auto'} : {}),
-                    on: {
-                        ...swiperOptions.on,
-                        ...(this.config.on || {})
-                    },
-                    loop: isLoop,
-                };
-
-                this.swiperInstance = new Swiper(container, finalConfig);
-
-                if (isMarquee && this.pauseOnHover && this.swiperInstance) {
-                    const container = this.$el.querySelector('.brand-swiper-container');
-                    if (container) {
-                        let frozenTargetTransform = '';
-                        let frozenTargetDuration = '';
-
-                        container.addEventListener('mouseenter', () => {
-                            const wrapper = this.swiperInstance.wrapperEl;
-                            if (!wrapper) return;
-
-                            // Save where Swiper was animating TO (the inline target)
-                            frozenTargetTransform = wrapper.style.transform;
-                            frozenTargetDuration = wrapper.style.transitionDuration;
-
-                            // Capture current visual position and freeze there
-                            const computedTransform = getComputedStyle(wrapper).transform;
-                            wrapper.style.transitionDuration = '0ms';
-                            wrapper.style.transform = computedTransform;
-
-                            this.swiperInstance.autoplay.stop();
-                        });
-
-                        container.addEventListener('mouseleave', () => {
-                            const wrapper = this.swiperInstance.wrapperEl;
-                            if (!wrapper) return;
-
-                            // Resume the original transition to where Swiper intended
-                            wrapper.style.transitionDuration = frozenTargetDuration;
-                            wrapper.style.transform = frozenTargetTransform;
-
-                            this.swiperInstance.autoplay.start();
-                        });
-                    }
-                }
-            },
-        }
-    }
-</script>
-<section class="mt-0 mb-8 text-gray-700 body-font <?= $escaper->escapeHtmlAttr($sliderConfigCssClass) ?>"
-         x-data="initBrandSliderComponent()"
-         x-init="initSwiper()"
+<section class="mt-0 mb-8 text-gray-700 body-font brand-slider-section"
+         role="region"
+         aria-roledescription="<?= $escaper->escapeHtmlAttr(__('carousel')) ?>"
+         aria-label="<?= $escaper->escapeHtmlAttr($title ?: __('Brands')) ?>"
+         x-data="initEmblaCarousel(<?= $escaper->escapeHtmlAttr(json_encode($emblaOptions)) ?>, <?= $escaper->escapeHtmlAttr(json_encode($emblaPlugins)) ?>)"
 >
     <?php if ($items): ?>
         <div class="relative">
@@ -239,27 +86,55 @@ $swiperUrl = $block->getViewFileUrl('swiper/swiper-bundle.min.js');
                     </h3>
                 </div>
             <?php endif; ?>
-            <div class="swiper swiper-container brand-swiper-container overflow-hidden">
-                <div class="swiper-wrapper items-center">
+
+            <div class="embla embla__viewport overflow-hidden" x-ref="viewport">
+                <div class="embla__container flex items-center -ms-2.5 md:-ms-4 <?= $isMarqueeMode ? '' : 'select-none' ?>" x-ref="container">
                     <?php foreach ($items as $item): ?>
-                        <div class="swiper-slide">
-                            <div class="m-auto shadow-none bg-none">
+                        <div class="embla__slide flex-none ps-2.5 md:ps-4 <?= $isMarqueeMode ? 'w-28 sm:w-36 md:w-44' : 'w-[40%] sm:w-[28%] md:w-[16.666%] lg:w-[14.285%]' ?>"
+                             role="group"
+                             aria-roledescription="<?= $escaper->escapeHtmlAttr(__('slide')) ?>">
+                            <div class="m-auto shadow-none bg-none flex items-center justify-center p-2">
                                 <?= $sliderItemRenderer->setItem($item)->toHtml() ?>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
             </div>
-            <?php if ($isShowPagination): ?>
-                <div class="swiper-pagination brand"></div>
+
+            <?php if ($isShowPagination && !$isMarqueeMode): ?>
+                <div class="embla__dots flex justify-center items-center gap-1.5 mt-4">
+                    <template x-for="(snap, index) in scrollSnaps" :key="index">
+                        <button
+                            type="button"
+                            class="h-2.5 rounded-full transition-all duration-200"
+                            :class="selectedIndex === index ? 'w-6 bg-primary' : 'w-2.5 bg-gray-300 hover:bg-gray-400'"
+                            :aria-label="'<?= $escaper->escapeJs(__('Slide')) ?> ' + (index + 1)"
+                            :aria-current="selectedIndex === index ? 'true' : null"
+                            @click="scrollTo(index)"
+                        ></button>
+                    </template>
+                </div>
             <?php endif; ?>
-            <?php if ($isShowButton): ?>
-                <div class="swiper-button-prev brand">
-                    <?= $lucideIcons->renderHtml('chevron-left', '', 24, 24, ['aria-hidden' => 'true']); ?>
-                </div>
-                <div class="swiper-button-next brand">
-                    <?= $lucideIcons->renderHtml('chevron-right', '', 24, 24, ['aria-hidden' => 'true']); ?>
-                </div>
+
+            <?php if ($isShowButton && !$isMarqueeMode): ?>
+                <button
+                    type="button"
+                    class="absolute start-0 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 shadow-sm transition hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-30 disabled:pointer-events-none"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>"
+                    :disabled="!canScrollPrev"
+                    @click="scrollPrev()"
+                >
+                    <?= $lucideIcons->renderHtml('chevron-left', 'rtl:rotate-180', 20, 20, ['aria-hidden' => 'true']); ?>
+                </button>
+                <button
+                    type="button"
+                    class="absolute end-0 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 shadow-sm transition hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-30 disabled:pointer-events-none"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>"
+                    :disabled="!canScrollNext"
+                    @click="scrollNext()"
+                >
+                    <?= $lucideIcons->renderHtml('chevron-right', 'rtl:rotate-180', 20, 20, ['aria-hidden' => 'true']); ?>
+                </button>
             <?php endif; ?>
         </div>
     <?php endif; ?>

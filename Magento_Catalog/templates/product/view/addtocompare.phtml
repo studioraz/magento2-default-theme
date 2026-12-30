@@ -71,8 +71,8 @@ if (!$product->getId() || !$compareViewModel->showOnProductPage()) {
         title="<?= $escaper->escapeHtmlAttr(__('Add to Compare')) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Add to Compare')) ?>"
         id="add-to-compare"
-        class="rounded-full w-10 h-10 bg-gray-200 p-0 border-0 inline-flex items-center
-            justify-center text-slate-500 bg-slate-200 hover:text-primary hover:bg-slate-100 ms-2 me-auto"
+        class="rounded-full w-10 h-10 p-0 border-0 inline-flex items-center
+            justify-center text-slate-500 bg-slate-200 hover:text-primary hover:bg-slate-100 me-auto"
         data-addto="compare"
 >
     <?= $lucideIcons->chartBarHtml('', 20, 20, ['aria-hidden' => 'true']) ?>

@@ -125,9 +125,9 @@ $imageCss = 'product-item-photo shrink-0 !absolute sm:!static start-3 top-6 sm:m
                                 <dt class="font-normal float-start clear-start me-2 mb-2"><?= $escaper->escapeHtml($option['label']) ?>:</dt>
                                 <dd class="float-start">
                                     <?php if (isset($formatedOptionValue['full_view'])): ?>
-                                        <?= $escaper->escapeHtml($formatedOptionValue['full_view']) ?>
+                                        <?= $escaper->escapeHtml($formatedOptionValue['full_view'], ['span', 'a', 'br']) ?>
                                     <?php else: ?>
-                                        <?= $escaper->escapeHtml($formatedOptionValue['value'], ['span', 'a']) ?>
+                                        <?= $escaper->escapeHtml($formatedOptionValue['value'], ['span', 'a', 'br']) ?>
                                     <?php endif; ?>
                                 </dd>
                             <?php endforeach; ?>

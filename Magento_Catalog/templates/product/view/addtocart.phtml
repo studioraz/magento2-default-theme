@@ -33,13 +33,14 @@ $lucideIcons = $viewModels->require(LucideIcons::class);
         class="btn btn-primary text-sm h-10 w-full relative w-full sm:w-auto lg:w-[344px] gap-[6px]"
         id="product-addtocart-button"
         data-addto="cart"
+        :disabled="isLoading"
 >
     <template x-if="isLoading">
         <span class="absolute inset-0 flex justify-center items-center loader rounded-md text-primary-darker bg-white/75 shadow-[0_0_3px_2px_#fff]">
             <?= $hyvaicons->renderHtml('loader', '', 20, 20, ['aria-hidden' => 'true']); ?>
         </span>
     </template>
-    <?= $lucideIcons->renderHtml('shopping-cart', '', 17, 17, ["aria-hidden" => "true"]) ?>
+    <?= $lucideIcons->renderHtml('shopping-cart', 'shrink-0', 17, 17, ["aria-hidden" => "true"]) ?>
     <?= $block->getData('is_cart_configure') ?
             $escaper->escapeHtml(__('Update item')) :
             $escaper->escapeHtml(__('Add to Cart')) ?>
